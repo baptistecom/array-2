@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SmartStore Inventory System</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0b1220;
+  color:white;
+}
+
+/* HEADER */
+header{
+  padding:20px;
+  background:#111b2e;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+h1{
+  margin:0;
+  font-size:20px;
+  color:#38bdf8;
+}
+
+nav button{
+  margin-left:10px;
+  padding:8px 12px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  background:#1f2937;
+  color:white;
+}
+nav button:hover{background:#38bdf8;color:black}
+
+/* CONTAINER */
+.container{
+  padding:20px;
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:20px;
+}
+
+th,td{
+  padding:10px;
+  border-bottom:1px solid #334155;
+  text-align:center;
+}
+
+th{
+  background:#1e293b;
+}
+
+/* FORM */
+.form-box{
+  background:#111b2e;
+  padding:20px;
+  border-radius:12px;
+  margin-top:20px;
+}
+
+input{
+  padding:10px;
+  margin:5px;
+  border-radius:8px;
+  border:none;
+  width:180px;
+}
+
+button.action{
+  padding:10px 15px;
+  background:#22c55e;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+button.delete{
+  background:#ef4444;
+}
+
+button.update{
+  background:#f59e0b;
+}
+
+/* MESSAGE */
+.msg{
+  margin-top:10px;
+  color:#38bdf8;
+}
+.error{color:#ef4444}
+.success{color:#22c55e}
+
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🛒 SmartStore Inventory System</h1>
+  <nav>
+    <button onclick="show('home')">Dashboard</button>
+    <button onclick="show('add')">Add</button>
+    <button onclick="show('update')">Update</button>
+    <button onclick="show('remove')">Remove</button>
+  </nav>
+</header>
+
+<div class="container">
+
+<!-- SEARCH -->
+<input id="searchInput" placeholder="Search product..." oninput="renderTable()">
+
+<!-- TABLE -->
+<table>
+  <thead>
+    <tr>
+      <th>ID</th><th>Name</th><th>Category</th><th>Qty</th><th>Price</th>
+    </tr>
+  </thead>
+  <tbody id="table"></tbody>
+</table>
+
+<!-- ADD -->
+<div id="add" class="form-box hidden">
+  <h3>Add Product</h3>
+  <input id="id" placeholder="ID">
+  <input id="name" placeholder="Name">
+  <input id="cat" placeholder="Category">
+  <input id="qty" placeholder="Quantity">
+  <input id="price" placeholder="Price">
+  <br>
+  <button class="action" onclick="add()">Add Product</button>
+  <div id="msg"></div>
+</div>
+
+<!-- UPDATE -->
+<div id="update" class="form-box hidden">
+  <h3>Update Product</h3>
+  <input id="searchId" placeholder="Enter Product ID">
+  <button class="action" onclick="findProduct()">Search</button>
+
+  <div id="updateForm" class="hidden">
+    <input id="uQty" placeholder="New Quantity">
+    <input id="uPrice" placeholder="New Price">
+    <button class="update action" onclick="update()">Update</button>
+  </div>
+</div>
+
+<!-- REMOVE -->
+<div id="remove" class="form-box hidden">
+  <h3>Remove Product</h3>
+  <input id="delId" placeholder="Product ID">
+  <button class="delete action" onclick="remove()">Delete</button>
+</div>
+
+</div>
+
+<script>
+
+/* ARRAY OF OBJECTS (REQUIRED) */
+let products = [
+  {id:"P001", name:"Rice", category:"Food", qty:20, price:1500},
+  {id:"P002", name:"Soap", category:"Cleaning", qty:50, price:500},
+  {id:"P003", name:"Phone", category:"Electronics", qty:10, price:200000}
+];
+
+let currentUpdate = null;
+
+/* NAVIGATION */
+function show(page){
+  document.querySelectorAll(".form-box").forEach(f=>f.classList.add("hidden"));
+  if(page !== "home"){
+    document.getElementById(page).classList.remove("hidden");
+  }
+}
+
+/* DISPLAY */
+function renderTable(){
+  let table = document.getElementById("table");
+  let search = document.getElementById("searchInput").value.toLowerCase();
+
+  table.innerHTML = "";
+
+  products
+  .filter(p => p.name.toLowerCase().includes(search) || p.id.toLowerCase().includes(search))
+  .forEach(p=>{
+    table.innerHTML += `
+      <tr>
+        <td>${p.id}</td>
+        <td>${p.name}</td>
+        <td>${p.category}</td>
+        <td>${p.qty}</td>
+        <td>${p.price}</td>
+      </tr>
+    `;
+  });
+}
+
+/* ADD */
+function add(){
+  let id = document.getElementById("id").value;
+  let name = document.getElementById("name").value;
+  let cat = document.getElementById("cat").value;
+  let qty = Number(document.getElementById("qty").value);
+  let price = Number(document.getElementById("price").value);
+
+  let msg = document.getElementById("msg");
+
+  if(!id || !name || !cat || !qty || !price){
+    msg.innerHTML = "<p class='error'>All fields required</p>";
+    return;
+  }
+
+  if(products.find(p=>p.id === id)){
+    msg.innerHTML = "<p class='error'>Duplicate ID not allowed</p>";
+    return;
+  }
+
+  products.push({id,name,category:cat,qty,price});
+
+  msg.innerHTML = "<p class='success'>Product added!</p>";
+
+  renderTable();
+}
+
+/* SEARCH FOR UPDATE */
+function findProduct(){
+  let id = document.getElementById("searchId").value;
+  currentUpdate = products.find(p=>p.id===id);
+
+  if(!currentUpdate){
+    alert("Product not found");
+    return;
+  }
+
+  document.getElementById("updateForm").classList.remove("hidden");
+}
+
+/* UPDATE */
+function update(){
+  let qty = Number(document.getElementById("uQty").value);
+  let price = Number(document.getElementById("uPrice").value);
+
+  if(qty>0) currentUpdate.qty = qty;
+  if(price>0) currentUpdate.price = price;
+
+  renderTable();
+  alert("Updated successfully");
+}
+
+/* REMOVE */
+function remove(){
+  let id = document.getElementById("delId").value;
+
+  let index = products.findIndex(p=>p.id===id);
+
+  if(index === -1){
+    alert("Product not found");
+    return;
+  }
+
+  if(confirm("Are you sure you want to delete?")){
+    products.splice(index,1);
+    renderTable();
+    alert("Deleted successfully");
+  }
+}
+
+/* INIT */
+renderTable();
+
+</script>
+
+</body>
+</html>
